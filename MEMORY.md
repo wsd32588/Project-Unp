@@ -1,6 +1,6 @@
 # 项目记忆
 
-最后更新：2026-11-02（Asia/Hong_Kong）
+最后更新：2026-12-28（Asia/Hong_Kong）
 
 ## 协作约定
 
@@ -14,9 +14,11 @@
 - 现有进程代码已封口为独立 `process_compat` INTERFACE 目标，不再由 `unp.h` 或 `unp` 目标导出。功能冻结在现有 `fork`/spawn/`wait` 范围；若要增加 detach、重定向、环境变量等能力，应抽成独立“进程兼容”项目，不再扩张本网络库。
 - `process` 析构不终止也不等待子进程；POSIX 调用者必须在丢弃或覆盖最后一个 handle 前调用 `wait()`，或自行安排外部 reaper。不能在对象析构中修改进程级 `SIGCHLD` 策略。
 - Linux spawn 使用 `pipe2(O_CLOEXEC)` 同步回传 exec 错误，精确处理错误码读写；状态管道异常或短读时会终止并回收已 fork 子进程，避免丢失 PID。Windows 参数引用按 CRT 规则转义。macOS/BSD 暂不在范围内。
-- 上述最近重构与测试改动尚未提交；基线提交是 `5e346bb` 。
+- 网络 API 重构、进程兼容层拆分和测试改动已在 `96a3923` 提交并同步至 `origin/main`。
 
 ## 本次验证
+
+- 2026-12-28：WSL Ubuntu/GCC 14.3 直接编译 `src/main.cpp` 成功。以绝对路径编译 `tests/test_unp.cpp` 后，`unp_tests` 在源码目录和构建目录均通过。该测试用 `__FILE__` 打开源码，若以相对路径编译，需从编译时的目录运行。FreeBSD 尚未实测。
 
 - 2026-11-02：Windows/MinGW 重新以 `-Wall -Wextra -Wpedantic` 编译 `Native`、`unp_tests` 和 `process_tests`；两个测试程序均通过。受限沙箱内 loopback `connect` 返回 `WSAEACCES`，同一测试在沙箱外通过。
 - 2026-11-02：MSVC 复验被本机 `C1902`（PDB 管理器版本不匹配）阻断，属于工具链安装状态；未将本次 MSVC 构建记录为通过。
@@ -28,4 +30,4 @@
 
 - `tests/run_process_tests.py` 只验证冻结的 `process_compat` 头和 `process_tests`，不是全量 runner；网络库继续通过 CMake 全量构建/CTest 验证。
 - 待补 POSIX 信号终止、`get_hostname`/`get_peer_name` 及 `accept_socket(listener)` 简化重载的针对性测试。
-- `writen(Container)` 标记 `noexcept`，但对任意自定义 Container 的 `data`/`size` 并无 noexcept 约束；应移除该承诺或收紧约束。CMake 也尚未显式链接 `Threads::Threads`，虽当前 WSL 已成功链接，仍属 Unix 可移植性债务。
+- CMake 尚未显式链接 `Threads::Threads`，虽当前 WSL 已成功链接，仍属 Unix 可移植性债务。
